@@ -202,7 +202,7 @@ const sfx={
   zap:function(){tone(900,0.3,'sawtooth',0.12,70);noise(0.2,0.12);},
   brk:function(){noise(0.18,0.3);tone(150,0.1,'square',0.1,60);},
   blip:function(){tone(1200,0.04,'square',0.06);},
-  win:function(){seq([523,659,784,1047,784,1047,1319],0.1,'square',0.1);},
+  win:function(){seq([392,523,698,587,784,1047,880,1175],0.09,'square',0.1);},
   lose:function(){seq([440,392,330,262,196],0.13,'triangle',0.25);}
 };
 /* 8 bars of 4/4 at 120 BPM, eighth-note steps. 0 = rest. Lead (square), arp (square), bass (triangle). */
@@ -225,7 +225,7 @@ const bMute=document.getElementById('bMute'),bPause=document.getElementById('bPa
 function toggleMute(){muted=!muted;if(master)master.gain.value=muted?0:0.5;bMute.textContent='Sonido: '+(muted?'no':'sí');bMute.setAttribute('aria-pressed',String(muted));}
 
 /* ---------- game state ---------- */
-const S={mode:'title',modeT:0,paused:false,t:0,score:0,chips:0,lives:3,hi:0,lvl:0,time:300,tick:0,shake:0,newHi:false,lsScore:0,lsChips:0};
+const S={mode:'title',modeT:0,paused:false,t:0,score:0,chips:0,lives:3,hi:0,lvl:0,time:300,tick:0,shake:0,newHi:false,lsScore:0,lsChips:0,stop:0};
 const P={x:0,y:0,w:10,h:14,vx:0,vy:0,dir:1,ground:false,coyote:0,jumpBuf:0,jumping:false,invul:0,dead:false,deadT:0,deadLen:60,hop:false,anim:0,pby:0};
 const cam={x:0};
 let map=null,MW=0,MH=14,waters=[],sparks=[],chipsE=[],exitE=null,parts=[],bumps=[],clearPh=0,clearT=0,clearY0=0,bumpTx=0,bumpTy=0;
@@ -233,7 +233,7 @@ try{S.hi=parseInt(localStorage.getItem('claude-bits-hi')||'0',10)||0;}catch(e){}
 function saveHi(){if(S.score>S.hi){S.hi=S.score;S.newHi=true;try{localStorage.setItem('claude-bits-hi',String(S.hi));}catch(e){}}}
 function setMode(m){S.mode=m;S.modeT=0;}
 
-function loadLevel(i,respawn){
+function loadLevel(i,respawn){S.stop=0;
   const L=LEVELS[i];let w=0;L.map.forEach(function(r){w=Math.max(w,r.length);});
   map=L.map.map(function(r){return r.padEnd(w,' ').split('');});MW=w;MH=map.length;
   waters=[];sparks=[];chipsE=[];exitE=null;parts=[];bumps=[];
@@ -264,15 +264,15 @@ function updateCam(snap){
 function sol(tx,ty){if(tx<0||tx>=MW)return true;if(ty<0||ty>=MH)return false;return SOLID.indexOf(map[ty][tx])>=0;}
 function moveX(o,dx){
   o.x+=dx;if(!dx)return false;
-  const ty0=Math.floor(o.y/T),ty1=Math.floor((o.y+o.h-1)/T);
-  if(dx>0){const tx=Math.floor((o.x+o.w-1)/T);for(let ty=ty0;ty<=ty1;ty++)if(sol(tx,ty)){o.x=tx*T-o.w;return true;}}
+  const ty0=Math.floor(o.y/T),ty1=Math.ceil((o.y+o.h)/T)-1;
+  if(dx>0){const tx=Math.ceil((o.x+o.w)/T)-1;for(let ty=ty0;ty<=ty1;ty++)if(sol(tx,ty)){o.x=tx*T-o.w;return true;}}
   else{const tx=Math.floor(o.x/T);for(let ty=ty0;ty<=ty1;ty++)if(sol(tx,ty)){o.x=(tx+1)*T;return true;}}
   return false;
 }
 function moveY(o,dy){
   o.y+=dy;if(!dy)return 0;
-  const tx0=Math.floor(o.x/T),tx1=Math.floor((o.x+o.w-1)/T);
-  if(dy>0){const ty=Math.floor((o.y+o.h-1)/T);for(let tx=tx0;tx<=tx1;tx++)if(sol(tx,ty)){o.y=ty*T-o.h;return 1;}}
+  const tx0=Math.floor(o.x/T),tx1=Math.ceil((o.x+o.w)/T)-1;
+  if(dy>0){const ty=Math.ceil((o.y+o.h)/T)-1;for(let tx=tx0;tx<=tx1;tx++)if(sol(tx,ty)){o.y=ty*T-o.h;return 1;}}
   else{
     const ty=Math.floor(o.y/T);let best=-1,bd=1e9;
     for(let tx=tx0;tx<=tx1;tx++)if(sol(tx,ty)){const d=Math.abs(tx*T+8-(o.x+o.w/2));if(d<bd){bd=d;best=tx;}}
@@ -396,7 +396,7 @@ function updatePlay(){
     else if(Math.abs(P.vx)<maxV){P.vx+=dir*acc;if(Math.abs(P.vx)>maxV)P.vx=dir*maxV;}
     else P.vx-=dir*Math.min(fr,Math.abs(P.vx)-maxV);
   }else{P.vx-=Math.sign(P.vx)*Math.min(Math.abs(P.vx),fr);}
-  if(gr)P.coyote=4;else if(P.coyote>0)P.coyote--;
+  if(gr)P.coyote=7;else if(P.coyote>0)P.coyote--;
   if(P.jumpBuf>0&&P.coyote>0){P.vy=-6.5-0.15*Math.abs(P.vx);P.ground=false;P.coyote=0;P.jumpBuf=0;P.jumping=true;sfx.jump();}
   if(P.jumpBuf>0)P.jumpBuf--;
   if(P.jumping&&!held.jump()&&P.vy<-2.5)P.vy=-2.5;
@@ -414,7 +414,7 @@ function updatePlay(){
   for(const c of chipsE){if(!c.got&&hit(P,{x:c.x+3,y:c.y+3,w:10,h:10})){c.got=true;S.chips++;S.score+=100;sfx.chip();addText(c.x,c.y-2,'100');}}
   for(const e of waters){
     if(e.dead||!hit(P,e))continue;
-    if(P.vy>0&&P.pby<=e.y+6){killWater(e,200);sfx.stomp();P.vy=held.jump()?-7:-4.2;P.jumping=held.jump();P.ground=false;}
+    if(P.vy>0&&P.pby<=e.y+6){killWater(e,200);sfx.stomp();P.vy=held.jump()?-7:-5.0;S.stop=2;P.jumping=held.jump();P.ground=false;}
     else if(P.invul<=0){die('hurt');return;}
   }
   if(P.invul<=0)for(const s of sparks){if(hit(P,{x:s.x+2,y:s.y+2,w:8,h:8})){die('hurt');return;}}
@@ -451,6 +451,7 @@ function update(){
   S.t++;S.modeT++;
   if(S.mode==='title')return;
   if(S.paused)return;
+  if(S.stop>0){S.stop--;return;}
   if(S.mode==='play')updatePlay();
   else if(S.mode==='clear')updateClear();
   updateParts();
@@ -607,6 +608,15 @@ const LEVELS=[
     '####################################################___#####____________________####################################___####################################___####___####___############################'
   ]}
 ];
+/* debug hook: only with ?debug=1 or window.__BITS_TEST */
+if(window.__BITS_TEST||/debug=1/.test((window.location&&location.search)||'')){
+  window.__bits={S:S,P:P,cam:cam,K:K,TOUCH:TOUCH,LEVELS:LEVELS,T:T,VW:VW,update:update,draw:draw,loadLevel:loadLevel,newGame:newGame,sol:sol,
+    get map(){return map;},get MW(){return MW;},get MH(){return MH;},get waters(){return waters;},get sparks(){return sparks;},get chipsE(){return chipsE;},get exitE(){return exitE;},get clearPh(){return clearPh;},
+    isMuted:function(){return muted;},
+    snap:function(){return JSON.stringify({S:S,P:P,cam:cam,map:map,waters:waters,sparks:sparks,chipsE:chipsE,exitE:exitE,parts:parts,bumps:bumps,clearPh:clearPh,clearT:clearT,bumpTx:bumpTx,bumpTy:bumpTy,K:K});},
+    restore:function(j){const o=JSON.parse(j);Object.assign(S,o.S);Object.assign(P,o.P);Object.assign(cam,o.cam);map=o.map;waters=o.waters;sparks=o.sparks;chipsE=o.chipsE;exitE=o.exitE;parts=o.parts;bumps=o.bumps;clearPh=o.clearPh;clearT=o.clearT;bumpTx=o.bumpTx;bumpTy=o.bumpTy;for(const k in K)delete K[k];Object.assign(K,o.K);}
+  };
+}
 })();
 </script>
 </body>
