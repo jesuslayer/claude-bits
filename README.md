@@ -36,3 +36,14 @@ Hay una leyenda de caracteres en un comentario justo encima del array:
 
 Las dos primeras filas quedan detrás del marcador: déjalas vacías.
 Copia el nivel 1-1, cámbiale el nombre y el mapa, y ya aparece después del anterior.
+
+## Aviso
+
+Proyecto de fans, sin fines comerciales. No está afiliado, patrocinado ni respaldado por
+Anthropic. "Claude" es una marca de Anthropic, y aquí se usa solo como homenaje.
+Todos los gráficos y sonidos están dibujados y generados por código en este mismo archivo.
+
+## Licencia
+
+El código se publica bajo licencia [MIT](LICENSE). La licencia no da ningún derecho sobre
+la marca "Claude".
