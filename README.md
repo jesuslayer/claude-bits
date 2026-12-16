@@ -4,6 +4,12 @@ Plataformas 8 bits en un solo archivo, con Claude (la estrella terracota) de pro
 Funciona sin internet y sin instalar nada: abre `index.html` en cualquier navegador.
 Se puede pasar por USB o Telegram a otra PC y corre igual. El récord se guarda en cada navegador.
 
+## ¿Quién puede usarlo?
+
+Cualquiera. Solo necesitas un navegador (Chrome, Edge, Firefox o Safari), en computadora o
+en celular. No hay que instalar nada, no necesita internet y no envía datos a ningún sitio.
+**Nivel: básico.**
+
 ## Controles
 
 | Acción | Teclado | Celular |
